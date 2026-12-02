@@ -1,0 +1,29 @@
+%% Firmware Execution Flowchart: ESP32 + DHT22 Smart Temperature & Humidity Monitoring
+flowchart TD
+    START([System Power ON / Reset]) --> INIT[Initialize Hardware Setup]
+    INIT --> UART[Configure Serial Monitor at 115200 Baud]
+    UART --> PIN_CFG[Configure GPIO 2 as OUTPUT LED]
+    PIN_CFG --> SENSOR_INIT[Initialize DHT22 Sensor via dht.begin]
+    SENSOR_INIT --> BANNER[Print System Banner & Parameters]
+    BANNER --> LOOP_START{currentMillis - prevMillis >= 2000 ms?}
+
+    LOOP_START -- No --> LOOP_IDLE[Yield / Process background RTOS tasks]
+    LOOP_IDLE --> LOOP_START
+
+    LOOP_START -- Yes --> UPDATE_TIME[Update prevMillis = currentMillis\nIncrement sampleCounter]
+    UPDATE_TIME --> READ_DHT[Read dht.readTemperature\nRead dht.readHumidity]
+    READ_DHT --> CHECK_NAN{isnan(temp) OR isnan(hum)?}
+
+    CHECK_NAN -- Yes (Invalid Data) --> ERR_LOG[Log Sensor Read Error Message\nTurn OFF Status LED\nSuppress 0.0 value substitution]
+    ERR_LOG --> LOOP_START
+
+    CHECK_NAN -- No (Valid Data) --> CHECK_THRESH{Temperature > 30.0 °C?}
+
+    CHECK_THRESH -- Yes --> SET_ALERT[Turn ON Status LED: digitalWrite(GPIO 2, HIGH)\nSet Status: HIGH TEMPERATURE ALERT\nFormat Warning Notification]
+    CHECK_THRESH -- No --> SET_NORMAL[Turn OFF Status LED: digitalWrite(GPIO 2, LOW)\nSet Status: NORMAL STATUS\nFormat Normal Operating Log]
+
+    SET_ALERT --> LOG_SERIAL[Print Formatted Console Telemetry:\n- Sample Counter & Uptime\n- Temperature (°C) & Threshold\n- Humidity (% RH)\n- Operational Status\n- Structured JSON Payload]
+    SET_NORMAL --> LOG_SERIAL
+
+    LOG_SERIAL --> WAIT_NEXT[Ready for Next Interval]
+    WAIT_NEXT --> LOOP_START

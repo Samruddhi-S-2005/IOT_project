@@ -1,0 +1,56 @@
+%% System Architecture: Mini IoT Temperature & Humidity Monitoring Simulation
+flowchart TB
+    subgraph SENSOR_LAYER ["Layer 1: Environmental Sensing (Wokwi Simulation)"]
+        DHT22["DHT22 (AM2302) Digital Sensor\n- Capacitive Humidity Element\n- NTC Thermistor Element\n- Internal 8-bit MCU"]
+        PINS["Pin Interconnects:\n• VCC ──> ESP32 3V3\n• GND ──> ESP32 GND\n• SDA ──> ESP32 GPIO 15"]
+        DHT22 --- PINS
+    end
+
+    subgraph MCU_LAYER ["Layer 2: Edge Processing (ESP32 DevKit V1)"]
+        TIMER["Non-Blocking Timer\nmillis() Interval >= 2000 ms"]
+        ACQUIRE["Data Acquisition\ndht.readTemperature()\ndht.readHumidity()"]
+        VALIDATE{"Data Integrity Check\nisnan(temp) || isnan(hum)?"}
+        ERR_HANDLER["Error Recovery\n- Suppress Zero Readings\n- Turn OFF Alert LED\n- Log Diagnostic Warning"]
+        THRESHOLD{"Threshold Evaluation\nTemperature > 30.0 °C?"}
+        ALERT_ACT["Trigger Alert State\n- GPIO 2 LED HIGH\n- Status: [HIGH TEMP ALERT]"]
+        NORMAL_ACT["Trigger Normal State\n- GPIO 2 LED LOW\n- Status: [NORMAL STATUS]"]
+
+        TIMER --> ACQUIRE
+        PINS -.->|Single-Bus Digital Pulses| ACQUIRE
+        ACQUIRE --> VALIDATE
+        VALIDATE -- YES (Invalid) --> ERR_HANDLER
+        VALIDATE -- NO (Valid) --> THRESHOLD
+        THRESHOLD -- YES (>30°C) --> ALERT_ACT
+        THRESHOLD -- NO (<=30°C) --> NORMAL_ACT
+    end
+
+    subgraph OUTPUT_LAYER ["Layer 3: Telemetry & Actuation Output"]
+        SERIAL_MON["Wokwi Serial Monitor (115200 Baud)\n- Timestamp / Sample Index\n- Human-readable Metrics\n- Formatted JSON Telemetry"]
+        LED["ESP32 Onboard LED (GPIO 2)\nPhysical Visual Indicator"]
+
+        ALERT_ACT --> SERIAL_MON
+        ALERT_ACT --> LED
+        NORMAL_ACT --> SERIAL_MON
+        NORMAL_ACT --> LED
+        ERR_HANDLER --> SERIAL_MON
+    end
+
+    subgraph DASHBOARD_LAYER ["Layer 4: Web Telemetry Dashboard (Demonstration Interface)"]
+        DASH_UI["Responsive HTML5 / CSS3 Web Interface\n- Live Temperature Metric Card (°C)\n- Relative Humidity Metric Card (% RH)\n- Dynamic Operational Status Badge"]
+        DASH_SIM["Deterministic Telemetry Model\n(Simulated Demo Mode)\n2-second realistic drift cycle"]
+        DASH_ALERT["High-Temperature Alert Banner\nDynamic safety exceedance notice"]
+        DASH_CHART["Pure HTML5 Canvas History Chart\n- Real-time time-series plot\n- 30.0°C safety threshold line"]
+        DASH_CTRL["Interactive Scenario Controls\n- Threshold Adjustment (15°C - 60°C)\n- Scenario Injections (Normal, Alert, Extreme)\n- Pause / Resume & Clear Log"]
+
+        DASH_SIM --> DASH_UI
+        DASH_SIM --> DASH_CHART
+        DASH_UI --> DASH_ALERT
+        DASH_CTRL --> DASH_SIM
+    end
+
+    subgraph INTEGRATION_BOUNDARY ["Integration Boundary & Design Scope"]
+        NOTE["Architectural Boundary Note:\nFirmware runs self-contained inside Wokwi simulation.\nThe Web Dashboard provides an offline presentation interface\nfor academic viva evaluation without requiring cloud brokers."]
+    end
+
+    SERIAL_MON -.->|Decoupled Architecture| NOTE
+    NOTE -.->|Independent Telemetry Demonstration| DASH_LAYER

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Temperature & Humidity Monitoring Dashboard | IoT Simulation</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Top Navigation Header -->
+  <header class="app-header">
+    <div class="header-container">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">IoT Environmental Telemetry Monitor</h1>
+          <p class="brand-subtitle">ESP32 + DHT22 Microcontroller Simulation System</p>
+        </div>
+      </div>
+      
+      <div class="header-badges">
+        <span class="badge badge-sim">
+          <span class="pulse-dot"></span> SIMULATED DEMO MODE
+        </span>
+        <span class="badge badge-tech">ESP32 / AM2302</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Notice Disclaimer Banner -->
+  <section class="disclaimer-banner">
+    <div class="container">
+      <div class="disclaimer-content">
+        <svg class="disclaimer-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <p>
+          <strong>Notice:</strong> This web dashboard displays <strong>Simulated Demo Data</strong> for offline evaluation and academic presentation. Sensor firmware runs independently in the Wokwi ESP32 simulation environment.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- High Temperature Alert Banner (Dynamic) -->
+  <div id="alertBanner" class="alert-banner hidden">
+    <div class="container">
+      <div class="alert-banner-inner">
+        <div class="alert-banner-text">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          <div>
+            <strong>HIGH TEMPERATURE ALERT TRIGGERED:</strong> 
+            Current reading (<span id="alertBannerTemp">--</span>°C) exceeds safety threshold of <span id="alertBannerThreshold">--</span>°C!
+          </div>
+        </div>
+        <button id="dismissAlertBtn" class="btn-dismiss" title="Dismiss Alert Notice">Dismiss</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Dashboard Container -->
+  <main class="container main-content">
+
+    <!-- KPI Metric Cards Grid -->
+    <section class="metrics-grid">
+      <!-- Temperature Metric Card -->
+      <div class="metric-card" id="cardTemp">
+        <div class="metric-card-header">
+          <span class="metric-label">Ambient Temperature</span>
+          <span class="metric-icon metric-icon-temp">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>
+            </svg>
+          </span>
+        </div>
+        <div class="metric-value-container">
+          <span class="metric-value" id="valTemperature">--.-</span>
+          <span class="metric-unit">°C</span>
+        </div>
+        <div class="metric-footer">
+          <span class="metric-sub" id="tempDelta">Normal Range</span>
+          <span class="metric-tag" id="tempThresholdTag">Threshold: 30.0°C</span>
+        </div>
+      </div>
+
+      <!-- Humidity Metric Card -->
+      <div class="metric-card" id="cardHumidity">
+        <div class="metric-card-header">
+          <span class="metric-label">Relative Humidity</span>
+          <span class="metric-icon metric-icon-hum">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+            </svg>
+          </span>
+        </div>
+        <div class="metric-value-container">
+          <span class="metric-value" id="valHumidity">--.-</span>
+          <span class="metric-unit">% RH</span>
+        </div>
+        <div class="metric-footer">
+          <span class="metric-sub">Optimal: 40% - 60%</span>
+          <span class="metric-tag" id="humidityComfortTag">Comfortable</span>
+        </div>
+      </div>
+
+      <!-- System Status Metric Card -->
+      <div class="metric-card" id="cardStatus">
+        <div class="metric-card-header">
+          <span class="metric-label">Operating Condition</span>
+          <span class="metric-icon metric-icon-status">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+            </svg>
+          </span>
+        </div>
+        <div class="status-indicator-box">
+          <span class="status-indicator-dot" id="statusDot"></span>
+          <span class="status-indicator-text" id="valStatusText">INITIALIZING</span>
+        </div>
+        <div class="metric-footer">
+          <span class="metric-sub" id="lastUpdatedTime">Updated: Just now</span>
+          <span class="metric-tag" id="samplesCountTag">0 samples</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Controls and Configuration Panel -->
+    <section class="control-panel">
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2>Configuration & Simulation Controls</h2>
+          <span class="panel-hint">Adjust safety threshold & test edge scenarios</span>
+        </div>
+
+        <div class="controls-grid">
+          <!-- Threshold Form -->
+          <div class="control-group">
+            <label for="thresholdInput" class="control-label">Alert Threshold (°C):</label>
+            <div class="input-action-row">
+              <input type="number" id="thresholdInput" value="30.0" min="15.0" max="60.0" step="0.5" class="styled-input">
+              <button id="btnApplyThreshold" class="btn btn-primary">Apply</button>
+            </div>
+            <p id="thresholdValidationMsg" class="validation-msg"></p>
+          </div>
+
+          <!-- Quick Scenario Injections -->
+          <div class="control-group">
+            <label class="control-label">Simulate Environmental Conditions:</label>
+            <div class="btn-group">
+              <button class="btn btn-outline" id="btnScenarioNormal" title="Simulate 24.5°C Normal Ambient Room">Normal (24°C)</button>
+              <button class="btn btn-outline" id="btnScenarioWarning" title="Simulate 31.5°C Exceeding Threshold">Alert (>30°C)</button>
+              <button class="btn btn-outline" id="btnScenarioExtreme" title="Simulate 38.0°C High Thermal Stress">Extreme (38°C)</button>
+            </div>
+          </div>
+
+          <!-- Simulation Flow Controls -->
+          <div class="control-group">
+            <label class="control-label">Telemetry Controls:</label>
+            <div class="btn-group">
+              <button id="btnToggleSim" class="btn btn-secondary">Pause Stream</button>
+              <button id="btnClearHistory" class="btn btn-ghost">Clear Log</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive History Chart Section -->
+    <section class="chart-section">
+      <div class="panel-card">
+        <div class="panel-header chart-header">
+          <div>
+            <h2>Real-Time Temperature History Chart</h2>
+            <span class="panel-hint">Continuously tracking recent telemetry readings against safety threshold</span>
+          </div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-color-box legend-temp"></span> Temperature (°C)</span>
+            <span class="legend-item"><span class="legend-color-box legend-thresh"></span> Threshold (<span id="chartThresholdLabel">30.0</span>°C)</span>
+          </div>
+        </div>
+        <div class="canvas-wrapper">
+          <canvas id="tempChart" width="800" height="260"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Recent Readings Data Table -->
+    <section class="table-section">
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2>Recent Telemetry Records (Simulated Demo Data)</h2>
+          <span class="panel-hint">Chronological log of simulated sensor readings (generated client-side; independent of Wokwi Serial Monitor)</span>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Sample #</th>
+                <th>Timestamp</th>
+                <th>Temperature (°C)</th>
+                <th>Humidity (% RH)</th>
+                <th>Operating Status</th>
+                <th>Condition</th>
+              </tr>
+            </thead>
+            <tbody id="telemetryTableBody">
+              <!-- Dynamically populated rows -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture & Bridge Documentation Note -->
+    <section class="arch-note-card">
+      <div class="arch-note-header">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+          <polyline points="2 17 12 22 22 17"/>
+          <polyline points="2 12 12 17 22 12"/>
+        </svg>
+        <h3>System Architecture & Decoupled Design Rationale</h3>
+      </div>
+      <p>
+        In industrial IoT architectures, sensor nodes (ESP32) publish telemetry over edge serial buses or MQTT/HTTP gateways. In this academic simulation project, the <strong>firmware logic</strong> is strictly verified inside the Wokwi simulator via Serial Monitor logs, while this <strong>Web Dashboard</strong> runs a deterministic local telemetry model with identical physical formulas. This ensures full offline portability without requiring complex WebSocket daemons or external paid cloud brokers.
+      </p>
+    </section>
+  </main>
+
+  <!-- Page Footer -->
+  <footer class="app-footer">
+    <div class="container footer-content">
+      <p>Mini IoT System Simulation — Topic 12: Smart Temperature and Humidity Monitoring System</p>
+      <p class="footer-sub">Designed for College Activity-Based Evaluation | Built with Vanilla HTML5, CSS3 & Modern JavaScript</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
